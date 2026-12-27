@@ -121,7 +121,7 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f4f8;min-heigh
 </div>
 <div class="lightbox" id="lightbox"><img alt=""></div>
 
-<script src="api.js?v=20261221"></script>
+<script src="api.js?v=20261227"></script>
 <script>
 const now = new Date();
 let me = null;
@@ -219,7 +219,8 @@ function renderSummary(){
     `<div class="stat"><div class="lbl">Operations</div><div class="val">${ops.length}</div></div></div>` +
     '<div class="sub-title">By project</div>' + rows(group(o => [[o.project_id, o.project, o.project_color]])) +
     (isAdmin() ? '<div class="sub-title">By engineer</div>' + rows(group(o => [[o.user_id, o.engineer]])) : '') +
-    '<div class="sub-title">By type</div>' + rows(group(o => (o.type.length ? o.type : ['—']).map(t => [t, t])));
+    '<div class="sub-title">By type</div>' + rows(group(o => (o.type.length ? o.type : ['—']).map(t => [t, t]))) +
+    '<div class="sub-title">By payment</div>' + rows(group(o => [[o.payment || 'Cash', o.payment || 'Cash']]));
 }
 
 async function loadDay(){
@@ -242,7 +243,7 @@ async function loadDay(){
     `<div class="body"><div class="top"><span class="proj"><span class="dot" style="background:${esc(o.project_color)}"></span>${esc(o.project)}</span>` +
     `<span class="amount">${fmtAmount(o.amount)} AED</span></div>` +
     `<div class="eng">👷 ${esc(o.engineer)}</div>` +
-    `<div class="meta"><b>Stage:</b> ${esc(o.stage.join(', ') || '—')}<br><b>Type:</b> ${esc(o.type.join(', ') || '—')}</div>` +
+    `<div class="meta"><b>Stage:</b> ${esc(o.stage.join(', ') || '—')}<br><b>Type:</b> ${esc(o.type.join(', ') || '—')}<br><b>Payment:</b> ${esc(o.payment || 'Cash')}</div>` +
     `<div class="foot"><span>${new Date(o.created_at).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'})}` +
     (o.amount_source === 'ai' ? ' <span class="ai-tag">AI</span>' : '') + `</span>` +
     (isAdmin() ? `<button class="del" data-id="${esc(o.id)}"><i class="ti ti-trash"></i> Delete</button>` : '') +
@@ -272,10 +273,10 @@ function loadScript(src){
 }
 function exportRows(){
   const ops = visible().slice().sort((a, b) => a.created_at < b.created_at ? -1 : 1);
-  const rows = [['Date', 'Time', 'Engineer', 'Project', 'Stage', 'Type', 'Amount (AED)', 'Amount entered by']];
+  const rows = [['Date', 'Time', 'Engineer', 'Project', 'Stage', 'Type', 'Payment', 'Amount (AED)', 'Amount entered by']];
   ops.forEach(o => rows.push([o.date, new Date(o.created_at).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}),
-    o.engineer, o.project, o.stage.join(', '), o.type.join(', '), o.amount, o.amount_source === 'ai' ? 'AI' : 'Manual']));
-  rows.push([]); rows.push(['', '', '', '', '', 'Total', sum(ops), '']);
+    o.engineer, o.project, o.stage.join(', '), o.type.join(', '), o.payment || 'Cash', o.amount, o.amount_source === 'ai' ? 'AI' : 'Manual']));
+  rows.push([]); rows.push(['', '', '', '', '', '', 'Total', sum(ops), '']);
   return rows;
 }
 function downloadBlob(blob, name){
@@ -289,7 +290,7 @@ $('xl-btn').addEventListener('click', async () => {
   try{
     if(!window.XLSX) await loadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
     const ws = XLSX.utils.aoa_to_sheet(rows);
-    ws['!cols'] = [12, 8, 20, 26, 40, 26, 14, 16].map(wch => ({ wch }));
+    ws['!cols'] = [12, 8, 20, 26, 40, 26, 14, 14, 16].map(wch => ({ wch }));
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, ymKey());
     downloadBlob(new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), name + '.xlsx');
   } catch(e){

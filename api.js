@@ -7,8 +7,10 @@ const API_BASE = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http:
 const TYPES = [
   ['Material', 'Material'], ['Labour', 'Labour'], ['Employees', 'Employees'], ['Subcontract', 'Subcontract'],
   ['Government', 'Government'], ['Equipment', 'Equipment'], ['Rental', 'Rental'], ['Gas', 'Gas'],
-  ['Consultant overtime / Tender fees', 'Consultant / Tender'], ['Water', 'Water'],
+  ['Consultant overtime / Tender fees', 'Consultant / Tender'], ['Water', 'Water'], ['Car Petrol', 'Car Petrol'],
 ];
+
+const PAYMENTS = ['Cash', 'Card', 'Bank Transfer', 'Cheque', 'Credit'];
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

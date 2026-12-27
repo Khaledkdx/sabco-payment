@@ -113,7 +113,7 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f4f8;min-heigh
   </div>
 
   <div class="load-err" id="load-err" role="alert"></div>
-  <div class="fixed-badge"><i class="ti ti-user-check"></i> <span>👷 <b id="eng-name">…</b> &nbsp;|&nbsp; 💳 <b>Cash</b></span>
+  <div class="fixed-badge"><i class="ti ti-user-check"></i> <span>👷 <b id="eng-name">…</b> &nbsp;|&nbsp; 💳 <b id="pay-name">Cash</b></span>
     <button type="button" class="who-change" id="who-change">مش أنا؟</button></div>
 
   <div class="section">
@@ -142,6 +142,11 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f4f8;min-heigh
     <div class="other-row"><label for="type-other">Other:</label><input type="text" id="type-other" placeholder="..."></div>
   </div>
 
+  <div class="section">
+    <div class="section-title"><i class="ti ti-credit-card"></i> Payment</div>
+    <div class="options-grid" id="payment-opts"></div>
+  </div>
+
   <div class="action-row" id="action-row">
     <button class="wa-btn" id="wa-btn" type="button">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="white" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
@@ -154,7 +159,7 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f4f8;min-heigh
   <div class="saved-note" id="saved-note" role="status"></div>
 </div>
 
-<script src="api.js?v=20261221"></script>
+<script src="api.js?v=20261227"></script>
 <script>
 const $ = id => document.getElementById(id);
 let me = null;
@@ -162,7 +167,7 @@ let imgFile = null, imgObjectUrl = null;
 let opId = null;            // one operation per chosen image (re-sharing updates it)
 let amountSource = 'manual';
 let extractSeq = 0;
-const sel = { project: null, stage: [], type: [] };
+const sel = { project: null, stage: [], type: [], payment: 'Cash' };
 
 function optHtml(group, val, label, extra = ''){
   return `<button type="button" class="opt" data-group="${group}" data-val="${esc(val)}">${extra}<span class="chk"><i class="ti ti-check"></i></span>${esc(label)}</button>`;
@@ -175,7 +180,16 @@ function renderOptions(){
     : '<div class="empty-note">مفيش مشاريع مسندة لحسابك. كلّم الأدمن يسند لك مشروع.</div>';
   $('stage-opts').innerHTML = me.stages.filter(s => s.active).map(s => optHtml('stage', s.name, s.name)).join('');
   $('type-opts').innerHTML = TYPES.map(([v, l]) => optHtml('type', v, l)).join('');
+  $('payment-opts').innerHTML = PAYMENTS.map(v => optHtml('payment', v, v)).join('');
+  selectPayment(sel.payment);
   if(projects.length === 1) selectProject(String(projects[0].id));
+}
+
+// one payment method per operation, always one selected
+function selectPayment(v){
+  sel.payment = v;
+  document.querySelectorAll('.opt[data-group="payment"]').forEach(o => o.classList.toggle('selected', o.dataset.val === v));
+  $('pay-name').textContent = v;
 }
 
 function selectProject(id){
@@ -187,6 +201,7 @@ document.addEventListener('click', e => {
   const el = e.target.closest('.opt'); if(!el) return;
   const g = el.dataset.group, v = el.dataset.val;
   if(g === 'project'){ selectProject(sel.project === v ? null : v); return; }
+  if(g === 'payment'){ selectPayment(v); return; }
   el.classList.toggle('selected');
   if(el.classList.contains('selected')) sel[g].push(v); else sel[g] = sel[g].filter(x => x !== v);
 });
@@ -265,7 +280,7 @@ function buildText(){
     '🏗 *Stage:* ' + (stage.length ? stage.join(', ') : '—') + '\n' +
     '🔖 *Type:* ' + (type.length ? type.join(', ') : '—') + '\n' +
     '💰 *Amount:* ' + fmtAmount(parseFloat(amountEl.value)) + ' AED\n' +
-    '💳 *Payment:* Cash\n' +
+    '💳 *Payment:* ' + sel.payment + '\n' +
     '━━━━━━━━━━━━━━━'
   );
 }
@@ -315,7 +330,7 @@ $('wa-btn').addEventListener('click', async () => {
   const amount = parseFloat(amountEl.value);
   const op = {
     id: opId, engineer_id: me.user.id, created_at: now.toISOString(), date: localDateKey(now), project_id: p.id,
-    stage, type, amount, amount_source: amountSource,
+    stage, type, amount, amount_source: amountSource, payment: sel.payment,
   };
   const text = buildText();
   const file = imgFile;
@@ -323,7 +338,7 @@ $('wa-btn').addEventListener('click', async () => {
     title: 'تأكيد الإرسال والحفظ',
     html: `<div class="sum"><img src="${imgObjectUrl}" alt="">
       <dl><dt>Project</dt><dd>${esc(p.name)}</dd><dt>Stage</dt><dd>${esc(stage.join(', ') || '—')}</dd>
-      <dt>Type</dt><dd>${esc(type.join(', ') || '—')}</dd><dt>Amount</dt><dd class="big">${fmtAmount(amount)} AED</dd></dl></div>
+      <dt>Type</dt><dd>${esc(type.join(', ') || '—')}</dd><dt>Payment</dt><dd>${esc(sel.payment)}</dd><dt>Amount</dt><dd class="big">${fmtAmount(amount)} AED</dd></dl></div>
       <div class="wa-prev-label">الرسالة هتتبعت على واتساب بالشكل ده:</div>
       <div class="wa-prev">${waPreviewHtml(text)}</div>
       <p style="margin-top:10px;font-size:12.5px;color:#666">راجع البيانات. بعد التأكيد هيتفتح واتساب، والعملية هتتحفظ في الداشبورد.</p>`,

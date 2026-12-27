@@ -8,6 +8,7 @@ const MONTH_RE = /^\d{4}-\d{2}$/;
 const COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 const USERNAME_RE = /^[a-zA-Z0-9._-]{3,32}$/;
 const MAX_THUMB = 1_500_000; // chars of data URL
+const PAYMENTS = ['Cash', 'Card', 'Bank Transfer', 'Cheque', 'Credit'];
 
 class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -131,7 +132,7 @@ async function extractAmount(env, imageB64, mediaType) {
 
 // ---------- operations ----------
 
-const OP_COLUMNS = `o.id, o.created_at, o.date, o.stage, o.type, o.amount, o.amount_source,
+const OP_COLUMNS = `o.id, o.created_at, o.date, o.stage, o.type, o.amount, o.amount_source, o.payment,
   o.project_id, p.name AS project, p.color AS project_color, o.user_id, u.name AS engineer`;
 
 function rowToOp(r) {
@@ -172,14 +173,17 @@ async function saveOp(env, user, b) {
 
   const thumb = typeof b.thumb === 'string' && b.thumb.startsWith('data:image/jpeg;base64,') && b.thumb.length < MAX_THUMB ? b.thumb : null;
   const createdAt = typeof b.created_at === 'string' && !isNaN(Date.parse(b.created_at)) ? b.created_at : new Date().toISOString();
+  // operations queued on a phone before payment methods existed carry none: those were cash
+  const payment = b.payment == null || b.payment === '' ? 'Cash' : b.payment;
+  if (!PAYMENTS.includes(payment)) fail(400, 'Unknown payment method');
   await env.DB.prepare(
-    `INSERT INTO ops (id, user_id, project_id, created_at, date, stage, type, amount, amount_source, thumb)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+    `INSERT INTO ops (id, user_id, project_id, created_at, date, stage, type, amount, amount_source, thumb, payment)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
      ON CONFLICT(id) DO UPDATE SET project_id = ?3, stage = ?6, type = ?7, amount = ?8, amount_source = ?9,
-       thumb = COALESCE(?10, thumb)`
+       thumb = COALESCE(?10, thumb), payment = ?11`
   ).bind(id, existing ? existing.user_id : user.id, projectId, createdAt, b.date,
     JSON.stringify(strList(b.stage)), JSON.stringify(strList(b.type)),
-    amount, b.amount_source === 'ai' ? 'ai' : 'manual', thumb).run();
+    amount, b.amount_source === 'ai' ? 'ai' : 'manual', thumb, payment).run();
 }
 
 // ---------- admin: users ----------
